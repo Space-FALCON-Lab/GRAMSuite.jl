@@ -148,6 +148,7 @@ const _GRAM_WRAPPER_FILE = Ref{String}("")
 const _GRAM_SEED_WARNING_EMITTED = Ref(false)
 const _GRAM_WIND_WARNING_EMITTED = Ref(false)
 const _GRAM_NONFINITE_WIND_WARNING_EMITTED = Ref(false)
+const _GRAM_PERTURBED_WIND_WARNING_EMITTED = Ref(false)
 const _GRAM_LOCK_OFF_WARNING_EMITTED = Ref(false)
 const _GRAM_STATIC_GRID_LOGGED = Ref(false)
 # Models strongly own their tokens and grid banks; the global registry holds
@@ -457,14 +458,56 @@ end
     return (:base_model, :surrogate_file, :point_fallback_below_m, wrapped...)
 end
 
+"""
+    _gram_wind_mode() -> Symbol
+
+Which winds [`point_density_state`](@ref) returns: `:nominal` (the mean wind field) or
+`:perturbed` (mean plus GRAM's stochastic perturbation).
+
+`SPACEAGORA_GRAM_WIND_MODE=auto`, the default, resolves to **`:nominal`**.
+
+Perturbed winds are not a function of position and time. GRAM's perturbation model is a
+correlated random walk along a trajectory: `PerturbedAtmosphere::setPosition` measures the
+displacement since the *previous call on that instance*, `updatePerturbations` accumulates
+it, and once the accumulated step exceeds `minRelativeStepSize` it draws fresh random
+numbers. The returned wind therefore depends on the instance's call history, not just on
+the state being queried.
+
+Inside an ODE right-hand side that is not merely noisy, it is ill-posed. An adaptive
+integrator evaluates the same state repeatedly — across stages, error estimates, and
+rejected steps — and each evaluation advances the walk. Measured on a 16-satellite
+constellation sharing one instance, re-evaluating the *identical* state returned winds
+differing by up to 230 m/s against a wind magnitude of ~80 m/s; the solver cannot
+distinguish that from infinite stiffness and collapses its step size without converging.
+
+Note that `gram_perturbation_scales = 0.0` is **not** an equivalent safeguard: it silences
+the walk on Mars and Venus, but not on Earth, whose `getWindDeviations`, `getScaleParameters`
+and `getPerturbationFactors` are empty stubs and whose `updatePerturbations` is overridden
+wholesale, so the scale never reaches the wind perturbation.
+
+Set `SPACEAGORA_GRAM_WIND_MODE=perturbed` to opt back in — appropriate for a single
+point-query sweep or a trajectory walked in order, not for adaptive integration. Monte
+Carlo dispersion belongs per-sample outside the right-hand side.
+"""
 @inline function _gram_wind_mode()::Symbol
     raw = lowercase(strip(get(ENV, "SPACEAGORA_GRAM_WIND_MODE", "auto")))
     if raw in ("perturbed", "pert", "stochastic")
+        if !_GRAM_PERTURBED_WIND_WARNING_EMITTED[]
+            _GRAM_PERTURBED_WIND_WARNING_EMITTED[] = true
+            @warn """
+            SPACEAGORA_GRAM_WIND_MODE=perturbed returns GRAM's stochastic winds, which depend \
+            on this atmosphere instance's call history rather than only on the queried state. \
+            Inside an adaptive ODE right-hand side this makes the problem ill-posed: repeated \
+            evaluations of the same state disagree, and the solver responds by collapsing its \
+            step size. Use it only for ordered point/trajectory sweeps.\
+            """
+        end
         return :perturbed
     elseif raw in ("nominal", "mean", "deterministic", "base")
         return :nominal
     elseif raw == "auto"
-        return :perturbed
+        # Deterministic by default; see the docstring above.
+        return :nominal
     end
     throw(ArgumentError(
         "Unsupported SPACEAGORA_GRAM_WIND_MODE='$raw'. Use one of: auto, nominal, perturbed."
