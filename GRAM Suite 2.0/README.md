@@ -22,7 +22,7 @@ If you'd like to integrate the GRAM library into your program, please refer to t
 
 For developers working with GCC or MinGW, check out the README file in the Build subfolder.
 
-For developers working with MSVS 2017, check out the README file in the MSVS subfolder.
+For developers working with MSVS 2017 to 2022, check out the README file in the MSVS subfolder.
 
 For Python developers, check out the README in the Python subfolder.
 

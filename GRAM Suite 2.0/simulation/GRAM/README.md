@@ -38,6 +38,11 @@ Windows CMD:
 1. `build_gram.cmd "C:\path\to\GRAM Suite 2.0"`
 2. `run_julia_smoke_test.cmd`
 
+The GRAM root argument is optional when this folder sits inside a complete
+GRAM Suite tree: the scripts then walk up from their own location to the
+directory containing `Build/` and `Julia/`. Add `--clean` (`-Clean` in
+PowerShell) to force a full rebuild.
+
 A successful smoke test prints `GRAM smoke test passed` and atmospheric values.
 It checks the native interface with the selected local files; it does not validate
 a mission atmosphere. Build commands generate environment files in this directory.
@@ -48,8 +53,19 @@ Keep those machine-specific files untracked.
 - macOS uses `gmake` (GNU make). Linux uses `make`.
 - Windows uses `mingw32-make` (or `make`) from MSYS2/MinGW.
 - Scripts call `Build/setup_cspice.sh` automatically.
+- Scripts build the `shared` make target, which produces
+  `Build/lib/libGRAM.{so,dylib,dll}`.
 - On Windows, the external installation is expected to provide
   `common/cspice/lib/cspice_mingw64.a`.
+
+## Generated files
+
+`build_gram.*` writes two files into this folder:
+
+- `gram.env` (`gram.env.ps1` on Windows): `GRAM_ROOT` and `GRAM_LIB` exports,
+  for sourcing before running Julia directly.
+- `.gram-build-manifest`: the host tag and root path the artifacts were built
+  for. The next run reads it and rebuilds clean when either has changed.
 
 ## Offline atmosphere generation
 
@@ -71,3 +87,5 @@ The supplied Odyssey recipe is a diagnostic configuration. New planetary presets
 
 `GRAMGridAtmosphereModel` is the native-free fixed-grid interface. It uses explicit coverage handling and has no native fallback. `GRAMAtmosphereModel` retains advanced native/hybrid capabilities. The [package README](../../../README.md) describes those interfaces and their distinct configuration requirements; generator success does not choose a simulation backend.
 
+
+With `SPACEAGORA_GRAM_OFFLINE_SURROGATE` set to `on` or `auto`, `GRAMAtmosphereModel` answers Titan queries below 260 km with point GRAM calls by default, and uses the surrogate above.
