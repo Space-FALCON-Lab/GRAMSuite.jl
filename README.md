@@ -344,6 +344,8 @@ Runtime behaviour is controlled through environment variables:
 
 The GRAM Suite ships with a starter pack of NAIF SPICE kernels covering dates from 2000-01-01 to 2100-01-01. If your mission requires a different date range or higher-precision ephemeris data, download the appropriate kernels from the [NAIF website](https://naif.jpl.nasa.gov/naif/data.html) and point GRAM to them via its SPICE configuration.
 
+Without `initial_time`, `GRAMAtmosphereModel` starts at 2000-01-01 12:00 UTC. GRAM's default Earth-receive-time frame evaluates other planets one light time earlier (up to about 4.2 h for Neptune), so start times in the first hours of 2000-01-01 fall outside the starter pack.
+
 ## Height and latitude conventions
 
 The native `density_state` boundary converts height from metres to kilometres

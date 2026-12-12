@@ -638,6 +638,12 @@ function _gram_require_setter_args(gram, name::Symbol, args::Tuple, option::Abst
     return nothing
 end
 
+# Noon on 2000-01-01. GRAM's default time frame is Earth receive time, so it
+# evaluates other planets one light time earlier (up to ~4.2 h for Neptune),
+# and the bundled SPICE kernels start at 2000-01-01 00:00 UTC: a midnight
+# default fell outside them for every planet but Earth.
+const _DEFAULT_INITIAL_TIME = InitialTime(hour=12)
+
 """
     GRAMAtmosphereModel(; is_planetocentric=nothing, equatorial_radius_km=nothing,
                        polar_radius_km=nothing, perturbation_action=nothing,
@@ -649,6 +655,8 @@ is passed to every position query when supplied, paired radii are in kilometres
 native perturbation updates. `nothing` leaves each legacy binding default alone.
 The verified time codes supported here are scale `1` (UTC), frame `0` (planet
 event time), and frame `1` (Earth receive time). The legacy default remains 1/1.
+Without `initial_time` the model starts at 2000-01-01 12:00 UTC; at midnight,
+Earth receive time put every planet but Earth before the bundled SPICE kernels.
 
 For a Mars planetodetic/ellipsoidal reference, explicitly request
 `is_planetocentric=false`, both radii, `mars_mola_heights=false`, and the required
@@ -670,7 +678,7 @@ function GRAMAtmosphereModel(;
     spice_directory::String="",
     planet_name::String="earth",
     seed::Int=1001,
-    initial_time=InitialTime(),
+    initial_time=_DEFAULT_INITIAL_TIME,
     is_planetocentric::Union{Nothing, Bool}=nothing,
     equatorial_radius_km::Union{Nothing, Real}=nothing,
     polar_radius_km::Union{Nothing, Real}=nothing,
