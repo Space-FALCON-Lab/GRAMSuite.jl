@@ -59,6 +59,7 @@ struct DynamicsStateC
     sigmaLevel::Cdouble
     pressureAtSurface::Cdouble
     pressureAltitude::Cdouble
+    profileWeight::Cdouble
 end
 
 struct DensityStateC

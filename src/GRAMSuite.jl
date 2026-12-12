@@ -803,6 +803,20 @@ function GRAMAtmosphereModel(;
         body = _gram_body(gram, planet_key)
         data_path = _gram_data_path(gram_data_root, planet_key)
         gram_atmosphere = data_path === nothing ? gram.create_atmosphere(body) : gram.create_atmosphere(body; data_path=data_path)
+        # Mars daily min/max costs about 70% of an update and nothing here reads
+        # it (density, temperature and winds are bit-identical without it), so
+        # it is off unless requested. It runs before the other setters: stock
+        # GRAM's setMinMax re-sends every Mars input, which after setMapYear
+        # would switch the height offset model.
+        if planet_key == "mars" && mars_min_max === nothing && isdefined(gram, :set_min_max!)
+            gram.set_min_max!(gram_atmosphere, 0)
+        end
+        # Earth's surface metrics cost about half of an update at orbital heights
+        # and nothing here reads them; density, temperature and winds are
+        # bit-identical when they are only computed below 80 km.
+        if planet_key == "earth" && isdefined(gram, :earth_set_compute_surface!)
+            gram.earth_set_compute_surface!(gram_atmosphere, false)
+        end
 
         _gram_require_setter_keywords(gram, :set_start_time!, gram_atmosphere,
             (:year, :month, :day, :hour, :minute, :seconds, :scale, :frame), "start time")

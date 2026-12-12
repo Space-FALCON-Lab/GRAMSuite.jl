@@ -11,13 +11,13 @@ function mars_set_start_time!(atmos::Atmosphere; year::Integer, month::Integer, 
     hour::Integer = 0, minute::Integer = 0, seconds::Real = 0.0, scale::Integer = 1, frame::Integer = 1)
     _require_mars!(atmos)
     t = Ref(GramTimeC(Cint(year), Cint(month), Cint(day), Cint(hour), Cint(minute), Cdouble(seconds), Cint(scale), Cint(frame)))
-    ccall((:setStartTime_M, _libgram()), Cvoid, (Ptr{Cvoid}, Ref{GramTimeC}), atmos.ptr, t)
+    _check_gram(:setStartTime_M, ccall((:setStartTime_M, _libgram()), Cint, (Ptr{Cvoid}, Ref{GramTimeC}), atmos.ptr, t))
     return nothing
 end
 
 function mars_set_start_time!(atmos::Atmosphere, t::GramTimeC)
     _require_mars!(atmos)
-    ccall((:setStartTime_M, _libgram()), Cvoid, (Ptr{Cvoid}, Ref{GramTimeC}), atmos.ptr, Ref(t))
+    _check_gram(:setStartTime_M, ccall((:setStartTime_M, _libgram()), Cint, (Ptr{Cvoid}, Ref{GramTimeC}), atmos.ptr, Ref(t)))
     return nothing
 end
 
@@ -94,16 +94,16 @@ function mars_add_auxiliary_atmosphere!(
     is_east_longitude_positive::Bool = true
 )
     _require_mars!(atmos)
-    ccall(
+    _check_gram(:addAuxiliaryAtmosphere_M, ccall(
         (:addAuxiliaryAtmosphere_M, _libgram()),
-        Cvoid,
+        Cint,
         (Ptr{Cvoid}, Cstring, Cdouble, Cdouble, Cint),
         atmos.ptr,
         file_name,
         Cdouble(inner_radius),
         Cdouble(outer_radius),
         is_east_longitude_positive ? Cint(1) : Cint(0)
-    )
+    ))
     return nothing
 end
 
@@ -116,9 +116,9 @@ function mars_set_auxiliary_values!(
     ns_wind::Real
 )
     _require_mars!(atmos)
-    ccall(
+    _check_gram(:setAuxiliaryValues_M, ccall(
         (:setAuxiliaryValues_M, _libgram()),
-        Cvoid,
+        Cint,
         (Ptr{Cvoid}, Cdouble, Cdouble, Cdouble, Cdouble, Cdouble),
         atmos.ptr,
         Cdouble(density),
@@ -126,7 +126,7 @@ function mars_set_auxiliary_values!(
         Cdouble(temperature),
         Cdouble(ew_wind),
         Cdouble(ns_wind)
-    )
+    ))
     return nothing
 end
 
@@ -170,7 +170,7 @@ end
 
 function mars_get_dynamics_state(atmos::Atmosphere)
     _require_mars!(atmos)
-    s = Ref(DynamicsStateC(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+    s = Ref(DynamicsStateC(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
     ccall((:getDynamicsState_M, _libgram()), Cvoid, (Ptr{Cvoid}, Ref{DynamicsStateC}), atmos.ptr, s)
     return s[]
 end
