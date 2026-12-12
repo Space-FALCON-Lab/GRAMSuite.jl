@@ -122,6 +122,10 @@ results = @testset "native reference API through stand-in binding" begin
             @test isempty(calls(:set_perturbation_action!))
             @test lastcall(:set_start_time!).kwargs.scale == 1
             @test lastcall(:set_start_time!).kwargs.frame == 1
+            # J2000, not midnight: Earth receive time shifts other planets
+            # before the bundled kernels' 2000-01-01 00:00 UTC start.
+            @test lastcall(:set_start_time!).kwargs[(:year, :month, :day, :hour, :minute)] ==
+                (year=2000, month=1, day=1, hour=12, minute=0)
             G.point_density_state(model, 150_000.0, deg2rad(45.0), deg2rad(-20.0), 7.0, false)
             @test !haskey(lastcall(:set_position!).kwargs, :is_planetocentric)
         end
