@@ -11,6 +11,8 @@ CLAUDE.md
 GRAM Suite 2.0/Build/bin/
 GRAM Suite 2.0/Build/lib/
 GRAM Suite 2.0/Build/mod/
+GRAM Suite 2.0/Build/include/
+GRAM Suite 2.0/Build/include_C/
 GRAM Suite 2.0/simulation/GRAM/gram.env
 GRAM Suite 2.0/simulation/GRAM/gram.env.ps1
 GRAM Suite 2.0/simulation/GRAM/.gram-build-manifest
