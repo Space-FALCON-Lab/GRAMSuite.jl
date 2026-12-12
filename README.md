@@ -93,7 +93,7 @@ Runtime static grids belong to their actual model instances. Warm the supplied m
 ### Native prerequisites
 
 - Julia 1.10 or later
-- NASA GRAM Suite 2.0 (see [Acquiring GRAM](#acquiring-gram))
+- NASA GRAM Suite 2.2.0 (see [Acquiring GRAM](#acquiring-gram))
 - Git LFS (`git lfs install`) — this repository stores its `.jls` surrogate
   payloads and SPICE kernels via LFS
 - A C/C++ toolchain and GNU Make:
@@ -116,12 +116,17 @@ checkout cannot establish whether its makefiles disable Fortran examples.
 
 ### Acquiring GRAM
 
-GRAM Suite 2.0 is controlled software distributed by NASA. Request a copy through the NASA Software Catalog:
+GRAM Suite 2.2.0 is controlled software distributed by NASA. Request a copy through the NASA Software Catalog:
 
 **https://software.nasa.gov/software/MFS-33888-1**
 
 Follow NASA's distribution terms and instructions for the native source and
-input data. The public checkout's `GRAM Suite 2.0` directory is only partial:
+input data. The Julia bindings match the 2.2.0 C interface: a libGRAM built
+from GRAM Suite 2.0 is not compatible, because several entry points changed
+their return types and the dynamics state gained a field. The directory keeps
+the name `GRAM Suite 2.0` so existing paths still work.
+
+The public checkout's `GRAM Suite 2.0` directory is only partial:
 it does not contain `Build`, `common` or the planet data. Keep the native
 installation separate and pass its path to the build scripts, or carefully
 assemble the expected layout without overwriting these Julia bindings.

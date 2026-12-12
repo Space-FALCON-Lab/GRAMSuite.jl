@@ -29,7 +29,7 @@ end
 function initialize!(spice_path::AbstractString)
     _SPICE_PATH[] = String(spice_path)
     empty!(_REGISTERED_BODIES)
-    ccall((:initialize_C, _libgram()), Cvoid, (Cstring,), spice_path)
+    _check_gram(:initialize_C, ccall((:initialize_C, _libgram()), Cint, (Cstring,), spice_path))
     return nothing
 end
 
@@ -78,7 +78,7 @@ function set_spice_kernel!(body::Integer, bsp::AbstractString)
 end
 
 function load_spice_file!(file_name::AbstractString)
-    ccall((:loadSpiceFile_C, _libgram()), Cvoid, (Cstring,), file_name)
+    _check_gram(:loadSpiceFile_C, ccall((:loadSpiceFile_C, _libgram()), Cint, (Cstring,), file_name))
     return nothing
 end
 
@@ -123,13 +123,13 @@ end
 
 function mars_initialize!(spice_path::AbstractString)
     _SPICE_PATH[] = String(spice_path)
-    ccall((:initialize_M, _libgram()), Cvoid, (Cstring,), spice_path)
+    _check_gram(:initialize_M, ccall((:initialize_M, _libgram()), Cint, (Cstring,), spice_path))
     push!(_REGISTERED_BODIES, BODY_MARS)
     return nothing
 end
 
 function mars_load_spice_file!(file_name::AbstractString)
-    ccall((:loadSpiceFile_M, _libgram()), Cvoid, (Cstring,), file_name)
+    _check_gram(:loadSpiceFile_M, ccall((:loadSpiceFile_M, _libgram()), Cint, (Cstring,), file_name))
     return nothing
 end
 
@@ -139,19 +139,19 @@ function _initialize_body!(body::Integer)
     body in _REGISTERED_BODIES && return
     isempty(_SPICE_PATH[]) && error("Call initialize!(spice_path) before create_atmosphere.")
     if body == BODY_VENUS
-        ccall((:initialize_V, _libgram()), Cvoid, (Cstring,), _SPICE_PATH[])
+        _check_gram(:initialize_V, ccall((:initialize_V, _libgram()), Cint, (Cstring,), _SPICE_PATH[]))
     elseif body == BODY_EARTH
-        ccall((:initialize_E, _libgram()), Cvoid, (Cstring,), _SPICE_PATH[])
+        _check_gram(:initialize_E, ccall((:initialize_E, _libgram()), Cint, (Cstring,), _SPICE_PATH[]))
     elseif body == BODY_MARS
-        ccall((:initialize_M, _libgram()), Cvoid, (Cstring,), _SPICE_PATH[])
+        _check_gram(:initialize_M, ccall((:initialize_M, _libgram()), Cint, (Cstring,), _SPICE_PATH[]))
     elseif body == BODY_JUPITER
-        ccall((:initialize_J, _libgram()), Cvoid, (Cstring,), _SPICE_PATH[])
+        _check_gram(:initialize_J, ccall((:initialize_J, _libgram()), Cint, (Cstring,), _SPICE_PATH[]))
     elseif body == BODY_NEPTUNE
-        ccall((:initialize_N, _libgram()), Cvoid, (Cstring,), _SPICE_PATH[])
+        _check_gram(:initialize_N, ccall((:initialize_N, _libgram()), Cint, (Cstring,), _SPICE_PATH[]))
     elseif body == BODY_TITAN
-        ccall((:initialize_T, _libgram()), Cvoid, (Cstring,), _SPICE_PATH[])
+        _check_gram(:initialize_T, ccall((:initialize_T, _libgram()), Cint, (Cstring,), _SPICE_PATH[]))
     elseif body == BODY_URANUS
-        ccall((:initialize_U, _libgram()), Cvoid, (Cstring,), _SPICE_PATH[])
+        _check_gram(:initialize_U, ccall((:initialize_U, _libgram()), Cint, (Cstring,), _SPICE_PATH[]))
     else
         throw(ArgumentError("Unsupported GRAM body: $body"))
     end
@@ -215,12 +215,12 @@ end
 function set_start_time!(atmos::Atmosphere; year::Integer, month::Integer, day::Integer,
     hour::Integer = 0, minute::Integer = 0, seconds::Real = 0.0, scale::Integer = 1, frame::Integer = 1)
     t = Ref(GramTimeC(Cint(year), Cint(month), Cint(day), Cint(hour), Cint(minute), Cdouble(seconds), Cint(scale), Cint(frame)))
-    ccall((:setStartTime_C, _libgram()), Cvoid, (Ptr{Cvoid}, Ref{GramTimeC}), atmos.ptr, t)
+    _check_gram(:setStartTime_C, ccall((:setStartTime_C, _libgram()), Cint, (Ptr{Cvoid}, Ref{GramTimeC}), atmos.ptr, t))
     return nothing
 end
 
 function set_start_time!(atmos::Atmosphere, t::GramTimeC)
-    ccall((:setStartTime_C, _libgram()), Cvoid, (Ptr{Cvoid}, Ref{GramTimeC}), atmos.ptr, Ref(t))
+    _check_gram(:setStartTime_C, ccall((:setStartTime_C, _libgram()), Cint, (Ptr{Cvoid}, Ref{GramTimeC}), atmos.ptr, Ref(t)))
     return nothing
 end
 
@@ -294,16 +294,16 @@ function add_auxiliary_atmosphere!(
     outer_radius::Real,
     is_east_longitude_positive::Bool = true
 )
-    ccall(
+    _check_gram(:addAuxiliaryAtmosphere_C, ccall(
         (:addAuxiliaryAtmosphere_C, _libgram()),
-        Cvoid,
+        Cint,
         (Ptr{Cvoid}, Cstring, Cdouble, Cdouble, Cint),
         atmos.ptr,
         file_name,
         Cdouble(inner_radius),
         Cdouble(outer_radius),
         is_east_longitude_positive ? Cint(1) : Cint(0)
-    )
+    ))
     return nothing
 end
 
@@ -315,9 +315,9 @@ function set_auxiliary_values!(
     ew::Real,
     ns::Real
 )
-    ccall(
+    _check_gram(:setAuxiliaryValues_C, ccall(
         (:setAuxiliaryValues_C, _libgram()),
-        Cvoid,
+        Cint,
         (Ptr{Cvoid}, Cdouble, Cdouble, Cdouble, Cdouble, Cdouble),
         atmos.ptr,
         Cdouble(dens),
@@ -325,7 +325,7 @@ function set_auxiliary_values!(
         Cdouble(temp),
         Cdouble(ew),
         Cdouble(ns)
-    )
+    ))
     return nothing
 end
 
@@ -366,7 +366,7 @@ function get_position(atmos::Atmosphere)
 end
 
 function get_dynamics_state(atmos::Atmosphere)
-    s = Ref(DynamicsStateC(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
+    s = Ref(DynamicsStateC(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0))
     ccall((:getDynamicsState_C, _libgram()), Cvoid, (Ptr{Cvoid}, Ref{DynamicsStateC}), atmos.ptr, s)
     return s[]
 end
@@ -548,4 +548,9 @@ function get_error_message(buffer_size::Integer = 2048)
     buf = Vector{UInt8}(undef, buffer_size)
     n = ccall((:getErrorMessage_C, _libgram()), Csize_t, (Ptr{UInt8}, Csize_t), buf, Csize_t(buffer_size))
     return String(buf[1:Int(n)])
+end
+
+function _check_gram(entrypoint::Symbol, code::Integer)
+    code == 0 || error("GRAM $(entrypoint) failed (code=$code): $(get_error_message())")
+    return nothing
 end

@@ -112,8 +112,13 @@ results = @testset "explicit Odyssey MapYear application profile" begin
             previous = construct(PREVIOUS_PROFILE)
             @test previous.gram_atmosphere.pending_map_year == 2
             @test previous.gram_atmosphere.effective_map_year == 1
-            @test previous.gram_atmosphere.min_max === nothing
-            @test isempty(filter(t -> t.name == :set_min_max!, trace(previous)))
+            # Min/max defaults to off through one push made before any other
+            # setter, so it cannot apply the pending map year.
+            calls = trace(previous)
+            @test previous.gram_atmosphere.min_max == 0
+            @test only(filter(t -> t.name == :set_min_max!, calls)).args == (0,)
+            @test findfirst(t -> t.name == :set_min_max!, calls) <
+                findfirst(t -> t.name == :set_map_year!, calls)
             @test previous._constructor_kwargs[:mars_min_max] === nothing
             for _ in 1:3
                 @test query(previous)[1] == 1.0
@@ -122,7 +127,7 @@ results = @testset "explicit Odyssey MapYear application profile" begin
             @test previous.gram_atmosphere.effective_map_year == 1
             generic = construct((mars_map_year=2,))
             @test query(generic)[1] == 1.0
-            @test generic.gram_atmosphere.min_max === nothing
+            @test generic.gram_atmosphere.min_max == 0
         end
         @testset "wrong setter order is discriminating" begin
             a = LatchedBinding.create_atmosphere(LatchedBinding.BODY_MARS)

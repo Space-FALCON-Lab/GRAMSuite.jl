@@ -33,6 +33,7 @@ set_seed!(a, seed) = (record(:set_seed!, a, seed); nothing)
 set_map_year!(a, year) = (record(:set_map_year!, a, year); nothing)
 set_mola_heights!(a, flag) = (record(:set_mola_heights!, a, flag); nothing)
 set_perturbation_scales!(a; kwargs...) = (record(:set_perturbation_scales!, a; kwargs...); nothing)
+earth_set_compute_surface!(a, flag) = (record(:earth_set_compute_surface!, a, flag); nothing)
 update!(a) = (record(:update!, a); 0)
 get_dynamics_state(a) = (density=1.25, temperature=211.0)
 get_winds_state(a) = (ewWind=3.0, nsWind=4.0, verticalWind=5.0,
@@ -123,6 +124,20 @@ results = @testset "native reference API through stand-in binding" begin
             @test lastcall(:set_start_time!).kwargs.frame == 1
             G.point_density_state(model, 150_000.0, deg2rad(45.0), deg2rad(-20.0), 7.0, false)
             @test !haskey(lastcall(:set_position!).kwargs, :is_planetocentric)
+        end
+        @testset "Earth surface metrics off, other planets untouched" begin
+            empty!(TraceBinding.TRACE)
+            construct(; planet_name="earth")
+            @test only(calls(:earth_set_compute_surface!)).args[2] === false
+            empty!(TraceBinding.TRACE)
+            construct()
+            @test isempty(calls(:earth_set_compute_surface!))
+            # Older GRAM wrappers without the setter still construct.
+            G._GRAM_WRAPPER[] = binding_without(:earth_set_compute_surface!)
+            empty!(TraceBinding.TRACE)
+            Base.invokelatest(construct; planet_name="earth")
+            @test isempty(calls(:earth_set_compute_surface!))
+            G._GRAM_WRAPPER[] = TraceBinding
         end
         @testset "explicit reference construction and real query paths" begin
             empty!(TraceBinding.TRACE)

@@ -1,4 +1,4 @@
-# GRAM Suite 2.0.0
+# GRAM Suite 2.2.0
 
 ## Public checkout and external distribution
 

@@ -37,13 +37,13 @@ function _define_outer_planet_bindings(planet::Symbol, suffix::Symbol, body::Int
 
         function $(Symbol(pstr * "_initialize!"))(spice_path::AbstractString)
             _SPICE_PATH[] = String(spice_path)
-            ccall(($(QuoteNode(init_sym)), _libgram()), Cvoid, (Cstring,), spice_path)
+            _check_gram($(QuoteNode(init_sym)), ccall(($(QuoteNode(init_sym)), _libgram()), Cint, (Cstring,), spice_path))
             push!(_REGISTERED_BODIES, Int($body))
             return nothing
         end
 
         function $(Symbol(pstr * "_load_spice_file!"))(file_name::AbstractString)
-            ccall(($(QuoteNode(load_spice_sym)), _libgram()), Cvoid, (Cstring,), file_name)
+            _check_gram($(QuoteNode(load_spice_sym)), ccall(($(QuoteNode(load_spice_sym)), _libgram()), Cint, (Cstring,), file_name))
             return nothing
         end
 

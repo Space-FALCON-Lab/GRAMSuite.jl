@@ -39,13 +39,13 @@ end
 
 function earth_initialize!(spice_path::AbstractString)
     _SPICE_PATH[] = String(spice_path)
-    ccall((:initialize_E, _libgram()), Cvoid, (Cstring,), spice_path)
+    _check_gram(:initialize_E, ccall((:initialize_E, _libgram()), Cint, (Cstring,), spice_path))
     push!(_REGISTERED_BODIES, BODY_EARTH)
     return nothing
 end
 
 function earth_load_spice_file!(file_name::AbstractString)
-    ccall((:loadSpiceFile_E, _libgram()), Cvoid, (Cstring,), file_name)
+    _check_gram(:loadSpiceFile_E, ccall((:loadSpiceFile_E, _libgram()), Cint, (Cstring,), file_name))
     return nothing
 end
 
@@ -139,6 +139,16 @@ function earth_set_use_rra!(atmos::Atmosphere, enabled::Bool)
     return nothing
 end
 
+function earth_set_compute_surface!(atmos::Atmosphere, enabled::Bool)
+    _require_body!(atmos, BODY_EARTH, "Earth")
+    # Stock NASA GRAM builds lack this entry point and always compute the surface.
+    lib = Libc.Libdl.dlopen(_libgram())
+    fn = Libc.Libdl.dlsym(lib, :setComputeSurface_E; throw_error=false)
+    fn === nothing && return false
+    ccall(fn, Cvoid, (Ptr{Cvoid}, Cint), atmos.ptr, enabled ? Cint(1) : Cint(0))
+    return true
+end
+
 function earth_set_solar_parameters!(atmos::Atmosphere; daily_f10::Real, mean_f10::Real, ap::Real)
     _require_body!(atmos, BODY_EARTH, "Earth")
     ccall((:setSolarParameters_E, _libgram()), Cvoid, (Ptr{Cvoid}, Cdouble, Cdouble, Cdouble), atmos.ptr, Cdouble(daily_f10), Cdouble(mean_f10), Cdouble(ap))
@@ -198,9 +208,15 @@ function earth_set_seed!(atmos::Atmosphere, seed::Integer)
     return set_seed!(atmos, seed)
 end
 
-function earth_set_perturbation_scales!(atmos::Atmosphere; random_scale::Real = 1.0, horizontal_wind_scale::Real = 1.0, vertical_wind_scale::Real = 1.0)
+# Defaults for the middle-atmosphere arguments match EarthInputParameters (scale 1.0, heights 0.0).
+function earth_set_perturbation_scales!(atmos::Atmosphere; random_scale::Real = 1.0,
+    mid_atm_scale::Real = 1.0, lower_mid_atm_height::Real = 0.0, upper_mid_atm_height::Real = 0.0,
+    horizontal_wind_scale::Real = 1.0, vertical_wind_scale::Real = 1.0)
     _require_body!(atmos, BODY_EARTH, "Earth")
-    ccall((:setPerturbationScales_E, _libgram()), Cvoid, (Ptr{Cvoid}, Cdouble, Cdouble, Cdouble), atmos.ptr, Cdouble(random_scale), Cdouble(horizontal_wind_scale), Cdouble(vertical_wind_scale))
+    ccall((:setPerturbationScales_E, _libgram()), Cvoid,
+        (Ptr{Cvoid}, Cdouble, Cdouble, Cdouble, Cdouble, Cdouble, Cdouble),
+        atmos.ptr, Cdouble(random_scale), Cdouble(mid_atm_scale), Cdouble(lower_mid_atm_height),
+        Cdouble(upper_mid_atm_height), Cdouble(horizontal_wind_scale), Cdouble(vertical_wind_scale))
     return nothing
 end
 
