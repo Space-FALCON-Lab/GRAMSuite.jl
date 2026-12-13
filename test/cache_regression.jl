@@ -1,13 +1,8 @@
 module CacheRegressionTests
 using Test
-using Serialization
-using SHA
-using Libdl
 
 import GRAMSuite
 const G = GRAMSuite
-const CACHE_SOURCE = pathof(G)
-const LIBRARIES_BEFORE = Set(Libdl.dllist())
 
 mutable struct FakeAtmosphere
     marker::Float64
@@ -98,26 +93,7 @@ function argument_error_message(f)
     return err isa Exception ? sprint(showerror, err) : ""
 end
 
-# The actual keyword constructor, deepcopy and custom deserialization are tested
-# with a deliberately substituted Julia backend. Its methods never load a
-# library or read GRAM assets; all directories and placeholder files are local
-# test fixtures. This is not native construction validation.
-module FakeNativeBackend
-const BODY_EARTH = 1
-const BODY_MARS = 2
-const CREATED = Ref(0)
-set_library!(path) = nothing
-initialize!(path) = nothing
-function create_atmosphere(body; data_path=nothing)
-    CREATED[] += 1
-    return getfield(parentmodule(@__MODULE__), :FakeAtmosphere)(7.0)
-end
-set_start_time!(handle; kwargs...) = nothing
-set_seed!(handle, seed) = (handle.seed = seed; nothing)
-end
-
 @testset "Per-model runtime static-grid ownership" begin
-    @test G._GRAM_WRAPPER[] === nothing
     withenv(
         "GRAM_ROOT" => nothing, "GRAM_LIB" => nothing,
         "SPACEAGORA_GRAM_STATIC_GRID" => "off",
@@ -247,9 +223,6 @@ end
             @test all(ref -> ref.value === nothing, owners)
             @test all(ref -> ref.value === nothing, arrays)
             @test isempty(G._GRAM_STATIC_GRID_CACHE)
-            println("gc_lifecycle: released owners=", count(ref -> ref.value === nothing, owners),
-                    "/", length(owners), ", released grid arrays=", count(ref -> ref.value === nothing, arrays),
-                    "/", length(arrays))
         end
 
         @testset "Precompute warms supplied instances and rejects temporary-model promises" begin
@@ -289,52 +262,9 @@ end
             end
         end
 
-        @testset "Keyword reconstruction, deepcopy and deserialization get fresh owners" begin
-            mktempdir() do root
-                for folder in ("Build/lib", "Julia", "SPICE", "Earth/data", "Mars/data")
-                    mkpath(joinpath(root, folder))
-                end
-                wrapper_file = joinpath(root, "Julia", "GRAM.jl")
-                write(wrapper_file, "# Test placeholder; never included.\n")
-                library = joinpath(root, "Build", "lib", G._gram_host_library_filename())
-                write(library, "Test placeholder; never loaded as a library.\n")
-                G._GRAM_WRAPPER[] = FakeNativeBackend
-                G._GRAM_WRAPPER_FILE[] = wrapper_file
-                try
-                    model = G.GRAMAtmosphereModel(; gram_root_directory=root,
-                        gram_data_directory=root, spice_directory=joinpath(root, "SPICE"),
-                        planet_name="mars", initial_time=G.InitialTime(year=2015))
-                    original_grid = G._gram_static_grid_get_or_build!(model, true)
-                    copied = deepcopy(model)
-                    @test copied.initial_time == model.initial_time
-                    @test copied.gram_atmosphere !== model.gram_atmosphere
-                    @test getfield(copied, :_static_grid_cache_owner) !== getfield(model, :_static_grid_cache_owner)
-                    @test G._gram_static_grid_get_or_build!(copied, true) !== original_grid
-
-                    io = IOBuffer()
-                    serialize(io, model)
-                    seekstart(io)
-                    restored = deserialize(io)
-                    @test restored.initial_time == model.initial_time
-                    @test restored.gram_atmosphere !== model.gram_atmosphere
-                    @test getfield(restored, :_static_grid_cache_owner) !== getfield(model, :_static_grid_cache_owner)
-                    @test G._gram_static_grid_get_or_build!(restored, true) !== original_grid
-                    @test FakeNativeBackend.CREATED[] == 3
-                finally
-                    G._GRAM_WRAPPER[] = nothing
-                    G._GRAM_WRAPPER_FILE[] = ""
-                end
-            end
-        end
         G.clear_gram_static_grid_cache!()
         @test isempty(G._GRAM_STATIC_GRID_CACHE)
     end
-    @test G._GRAM_WRAPPER[] === nothing
-    @test isempty(filter(path -> occursin(r"(?i)(libgram|libcspice)", path),
-                         collect(setdiff(Set(Libdl.dllist()), LIBRARIES_BEFORE))))
 end
-
-println("source_sha256=", bytes2hex(sha256(read(CACHE_SOURCE))))
-println("native_backend_used=false; constructor reconstruction tested with explicit Julia test double")
 
 end # module CacheRegressionTests

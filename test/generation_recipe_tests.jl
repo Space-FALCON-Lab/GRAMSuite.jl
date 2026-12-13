@@ -28,31 +28,34 @@ end
 @testset "Recipe is the retained Odyssey fine configuration" begin
     r = GRecipe.read_recipe(RECIPE)
     opts = GRecipe.builder_options(r, "outputs")
-    @test opts["planets"] == "mars"
-    @test opts["nalt"] == "161"
-    @test opts["nlat"] == "51"
-    @test opts["nlon"] == "144"
-    @test opts["year"] == "2001"
-    @test opts["month"] == "11"
-    @test opts["day"] == "7"
-    @test opts["hour"] == "11"
-    @test opts["minute"] == "51"
-    @test opts["second"] == "4.794789"
-    @test opts["start-time-frame"] == "0"
-    @test opts["start-time-scale"] == "1"
-    @test opts["elapsed-time-s"] == "0.0"
-    @test opts["is-planetocentric"] == "false"
-    @test opts["mars-mola-heights"] == "false"
-    @test opts["mars-map-year"] == "2"
-    @test opts["mars-min-max"] == "1"
-    @test opts["mars-dust-mode"] == "native-default"
-    @test opts["equatorial-radius-km"] == "3396.19"
-    @test opts["polar-radius-km"] == "3376.2"
-    @test opts["perturbation-action"] == "false"
-    @test opts["seed"] == "1001"
-    @test opts["strict"] == "true"
-    @test opts["build-grid"] == "true"
-    @test opts["build-surrogate"] == "false"
+    expected = Dict(
+        "planets" => "mars",
+        "nalt" => "161",
+        "nlat" => "51",
+        "nlon" => "144",
+        "year" => "2001",
+        "month" => "11",
+        "day" => "7",
+        "hour" => "11",
+        "minute" => "51",
+        "second" => "4.794789",
+        "start-time-frame" => "0",
+        "start-time-scale" => "1",
+        "elapsed-time-s" => "0.0",
+        "is-planetocentric" => "false",
+        "mars-mola-heights" => "false",
+        "mars-map-year" => "2",
+        "mars-min-max" => "1",
+        "mars-dust-mode" => "native-default",
+        "equatorial-radius-km" => "3396.19",
+        "polar-radius-km" => "3376.2",
+        "perturbation-action" => "false",
+        "seed" => "1001",
+        "strict" => "true",
+        "build-grid" => "true",
+        "build-surrogate" => "false",
+    )
+    @test Dict(k => opts[k] for k in keys(expected)) == expected
     @test r["grid"]["field_type"] == "Float64"
     lock = GRecipe.read_input_lock(r, RECIPE)
     @test length(lock.lock["planet_data"]) == 9

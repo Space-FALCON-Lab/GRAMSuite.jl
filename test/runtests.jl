@@ -16,7 +16,6 @@ include("first_use_wind_tests.jl")
 include("wind_mode_tests.jl")
 include("mapyear_profile_tests.jl")
 @test GRAMSuite._GRAM_WRAPPER[] === nothing
-@test isempty(filter(p -> occursin(r"(?i)(libgram|libcspice)",p),
-    collect(setdiff(Set(Libdl.dllist()),NATIVE_LIBRARIES_BEFORE))))
-println("All tests use synthetic grids or explicit Julia stand-ins; native GRAM was not loaded.")
+# Stricter than "no libGRAM": the suite loads no shared library at all.
+@test isempty(setdiff(Set(Libdl.dllist()),NATIVE_LIBRARIES_BEFORE))
 end
