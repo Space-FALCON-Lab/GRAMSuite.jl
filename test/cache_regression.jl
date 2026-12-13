@@ -202,8 +202,10 @@ end
                 @test perturbed !== nominal
                 @test perturbed.wind_e[1] == 23.0
                 @test build_count(model) == 2
+                # auto resolves to nominal: perturbed winds are call-history
+                # dependent and make an adaptive RHS ill-posed.
                 withenv("SPACEAGORA_GRAM_WIND_MODE" => "auto") do
-                    @test G._gram_static_grid_get_or_build!(model, true) === perturbed
+                    @test G._gram_static_grid_get_or_build!(model, true) === nominal
                 end
             end
             withenv("SPACEAGORA_GRAM_WIND_MODE" => "mean") do

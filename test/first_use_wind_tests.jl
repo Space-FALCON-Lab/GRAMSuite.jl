@@ -59,7 +59,11 @@ end
 const ORIGINAL_EPHEMERIS = G._GRAM_EPHEMERIS_STATE_FN[]
 const ORIGINAL_MISSING_WARNING = G._GRAM_WIND_WARNING_EMITTED[]
 const ORIGINAL_NONFINITE_WARNING = G._GRAM_NONFINITE_WIND_WARNING_EMITTED[]
+const ORIGINAL_PERTURBED_WARNING = G._GRAM_PERTURBED_WIND_WARNING_EMITTED[]
 try
+    # These cases assert silence; the once-per-process perturbed-mode advisory
+    # is covered in wind_mode_tests.jl.
+    G._GRAM_PERTURBED_WIND_WARNING_EMITTED[] = true
     G._GRAM_EPHEMERIS_STATE_FN[] = nothing
     @testset "first-use wind binding visibility" begin
         for (mode, wind, expected) in (("perturbed", true, (30.0,40.0,50.0)),
@@ -95,6 +99,7 @@ finally
     G._GRAM_EPHEMERIS_STATE_FN[] = ORIGINAL_EPHEMERIS
     G._GRAM_WIND_WARNING_EMITTED[] = ORIGINAL_MISSING_WARNING
     G._GRAM_NONFINITE_WIND_WARNING_EMITTED[] = ORIGINAL_NONFINITE_WARNING
+    G._GRAM_PERTURBED_WIND_WARNING_EMITTED[] = ORIGINAL_PERTURBED_WARNING
 end
 end
 
