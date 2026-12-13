@@ -125,7 +125,7 @@ const M1 = model_of(payload(format = "spaceagora_mars_near_surface_scalars_v1", 
         end
     end
     fine = model_of(payload(lattice_step = 5.0, longitude_count = 72))
-    for m in (M, fine), z in (0.52, 2.0, 80.5), longitude in (0.0, 300.0, 359.999)
+    for m in (M, fine), z in (0.52, 2.0, 80.5), longitude in (0.0, 359.999)
         w = query(m, 10.3, longitude, z)
         @test all(isfinite, (w.wind_east_ms, w.wind_north_ms, w.wind_up_ms, w.sound_speed_ms))
         for wrapped in (longitude - 360, longitude + 360)

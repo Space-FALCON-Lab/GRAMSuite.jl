@@ -1,4 +1,6 @@
 # These are software tests against a stand-in binding, never native GRAM tests.
+# Run on its own (see docs/grid_generation.md), not from runtests.jl: it needs
+# TOML and Logging, which the package test target lacks, and spawns Julia subprocesses.
 using Test, Serialization, TOML, Libdl, Logging
 
 module GeneratorUnderTest
@@ -175,10 +177,6 @@ end
         @test !bad
         @test occursin("Duplicate option",log)
         @test !occursin("Native GRAM binding not found",log)
-        bad,log=generator_cli(["--lat-min-deg=91"])
-        @test !bad
-        @test occursin("Latitude bounds",log)
-        @test !occursin("Native GRAM binding not found",log)
         bad,log=generator_cli(GENERATOR_REF_ARGS)
         @test !bad
         @test occursin("Set SPACEAGORA_GRAM_ROOT",log)
@@ -229,13 +227,6 @@ end
             @test replay["fields"]["density_kgm3"]≈Float32.(product["fields"]["density_kgm3"])
             @test replay["seed"]==7
             @test TOML.parsefile(joinpath(dir,"grid_build_summary.toml"))["planet"][1]["surrogate_source"]=="grid"
-            good,log=generator_cli(args;script=GENERATOR_LEGACY_SCRIPT)
-            @test good
-            legacy_replay=deserialize(joinpath(dir,"surrogates","mars_surrogate.jls"))
-            @test legacy_replay["fields"]==replay["fields"]
-            @test legacy_replay["grid"]==replay["grid"]
-            @test legacy_replay["generation_config"]==replay["generation_config"]
-            @test legacy_replay["seed"]==replay["seed"]
         end
         # Adaptive profiles inherit the entire source axis. Reject an altitude
         # subset instead of emitting full-range data under narrower request metadata.

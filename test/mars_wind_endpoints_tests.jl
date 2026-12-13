@@ -1,4 +1,6 @@
-using LinearAlgebra
+module MarsWindEndpointsTests
+using Test, LinearAlgebra
+import GRAMSuite
 const MW=GRAMSuite.MarsWindEndpoints
 
 function synthetic_wind_snapshot()
@@ -103,3 +105,4 @@ end
     reduced=MW.WindSnapshot(s.geometry,filter(f->f.id.datum===:clearance,s.fields);solar_offset_hours=12.,epoch="synthetic",time_convention="UTC",recipe_sha256=repeat("a",64))
     @test_throws ArgumentError MW.winds(reduced,34.5,41.1,h+500;sound_speed_m_s=nothing)
 end
+end # module MarsWindEndpointsTests

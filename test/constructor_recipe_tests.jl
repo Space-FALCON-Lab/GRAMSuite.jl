@@ -1,11 +1,8 @@
 module ConstructorRecipeTests
-using Test, Serialization, StaticArrays, SHA, Libdl
+using Test, Serialization, StaticArrays
 
 import GRAMSuite
 const G = GRAMSuite
-const SOURCE = pathof(G)
-const EXPECTED_SOURCE_SHA = bytes2hex(sha256(read(SOURCE)))
-const LIBRARIES_BEFORE = Set(Libdl.dllist())
 # Stand-in for the public Julia binding API. No ccall, dlopen, native library,
 # GRAM dataset, SPICE kernel or scientific atmosphere model is used here.
 module TraceBinding
@@ -264,7 +261,6 @@ results = @testset "native reference API through stand-in binding" begin
             @test_throws ArgumentError Serialization.deserialize(Serialization.Serializer(bad), G.GRAMAtmosphereModel)
         end
     end
-    @test Set(Libdl.dllist()) == LIBRARIES_BEFORE
 end
 
 

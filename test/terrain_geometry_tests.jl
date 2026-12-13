@@ -11,7 +11,7 @@ const t=zeros(5,8)
 const corners=[radial_position(E,p,h).planetocentric_latitude_deg
                for p in D.geodetic_latitude_deg for h in D.ellipsoid_height_m]
 
-@testset "Reviewer boundary cases carried into port" begin
+@testset "Padding guard and served-domain boundaries" begin
     for side in (:west,:east,:south,:north),n in (128,129)
         la,lo=copy(lat),copy(lon)
         if side==:west
@@ -108,13 +108,14 @@ deeply_immutable(x) = !ismutabletype(typeof(x)) &&
     @test geometry(tile,34.5,41.,0.)==before
     @test padding_certificate(tile)==certificate
 
-    for p in range(34.,35.,length=7),l in range(40.,42.5,length=9),h in (-5000.,0.,41250.)
+    # The fields are linear, so the tile's corners, edges and centre cover interpolation.
+    queries=[(p,l,h) for p in (34.,34.5,35.) for l in (40.,41.,42.5) for h in (-5000.,0.,41250.)]
+    for (p,l,h) in queries
         q=geometry(tile,p,l,h)
         @test isapprox(q.areoid_radius_m,radius(q.planetocentric_latitude_deg,l);atol=1e-8,rtol=0)
         @test isapprox(q.terrain_height_m,terrain(q.planetocentric_latitude_deg,l);atol=1e-10,rtol=0)
         @test q.radial_clearance_m==q.radius_m-q.areoid_radius_m-q.terrain_height_m
     end
-    queries=[(p,l,h) for p in (34.,34.5,35.) for l in (40.,41.,42.5) for h in (-5000.,0.,41250.)]
     expected=[geometry(tile,q...) for q in queries]
     tasks=[Threads.@spawn([geometry(tile,q...) for q in queries]) for _ in 1:8]
     @test all(fetch(task)==expected for task in tasks)

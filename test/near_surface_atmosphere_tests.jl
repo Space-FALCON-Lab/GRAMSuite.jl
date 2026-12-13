@@ -132,7 +132,7 @@ end
     @test !isempty(hit)
     g, _, h = geodetic_query(M, 20.0, 0.488, 4.0)
     s0 = near_surface_state(M, g, 0.488, h)
-    for lam in hit
+    for lam in (first(hit), last(hit))   # the wrapping range's two ends
         @test NS.terrain(M.core, M.core.zs, 20.0, lam) == NS.terrain(M.core, M.core.zs, 20.0, 0.488)
         @test near_surface_state(M, g, lam, h).density_kgm3 ≈ s0.density_kgm3 rtol = 1e-12
     end
